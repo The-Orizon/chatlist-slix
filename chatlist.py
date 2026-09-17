@@ -3,7 +3,8 @@
 import gettext
 import os
 import random
-import sleekxmpp
+import asyncio
+import slixmpp
 import sys
 import time
 import logging
@@ -17,18 +18,18 @@ import msgfilters
 gettext.install('messages', 'locale')
 
 
-class XMPPBot(sleekxmpp.ClientXMPP):
+class XMPPBot(slixmpp.ClientXMPP):
 
     def __init__(self, jid, password):
-        sleekxmpp.ClientXMPP.__init__(self, jid, password)
-        self.add_event_handler('session_start', self.start)
+        slixmpp.ClientXMPP.__init__(self, jid, password)
+        self.add_event_handler('session_start', self.session_start)
         self.add_event_handler('message', self.message)
         self.add_event_handler('presence_subscribe', self.subscribe)
         self.add_event_handler('presence_subscribed', self.subscribed)
         self.add_event_handler('presence_unsubscribe', self.unsubscribe)
         self.add_event_handler('got_online', self.gotonline)
 
-    def start(self, event):
+    def session_start(self, event):
         self.send_presence(pshow='', pnick=config.group_nick, pstatus=config.group_topic)
         self.get_roster()
         self.auto_authorize = True
@@ -53,12 +54,12 @@ class XMPPBot(sleekxmpp.ClientXMPP):
 
     def gotonline(self, presence):
         try:
-            from_jid = sleekxmpp.JID(presence['from']).bare
+            from_jid = slixmpp.JID(presence['from']).bare
             if misc.check_time(self, misc.data['stop'], from_jid) and misc.check_time(self, misc.data['quiet'], from_jid):
                 self.send_presence(pto=presence['from'], pshow='', pnick=config.group_nick, pstatus=config.group_topic)
             else:
                 self.send_presence(pto=presence['from'], pshow='dnd', pnick=config.group_nick, pstatus=config.group_topic)
-            client_resource = sleekxmpp.JID(presence['from']).resource
+            client_resource = slixmpp.JID(presence['from']).resource
             if client_resource.startswith('Talk.v') and client_resource[6:9] > '104':
                 self.send_message(mto=presence['from'], mbody=_('Warning: You are probably using GTalk v%s version, which sends your data unsecurely. Please consider downgrading it to GTalk v104 or try third-party clients such as Pidgin.') % client_resource[6:9], mtype='chat')
         except Exception:
@@ -66,10 +67,10 @@ class XMPPBot(sleekxmpp.ClientXMPP):
 
     def subscribe(self, presence):
         sys.stderr.write('%s subscribed me.\n' % presence['from'])
-        self.send_presence(pto=sleekxmpp.JID(presence['from']).bare, pshow='away', pnick=config.group_nick, pstatus=_('Not accepted subscription yet'))
+        self.send_presence(pto=slixmpp.JID(presence['from']).bare, pshow='away', pnick=config.group_nick, pstatus=_('Not accepted subscription yet'))
 
     def subscribed(self, presence):
-        jid = sleekxmpp.JID(presence['from']).bare
+        jid = slixmpp.JID(presence['from']).bare
         sys.stderr.write('I subcribed %s.\n' % presence['from'])
         while True:
             to_nick = int(random.random() * 90000 + 10000)
@@ -86,7 +87,7 @@ class XMPPBot(sleekxmpp.ClientXMPP):
         self.send_presence(pto=jid, pshow='', pnick=config.group_nick, pstatus=config.group_topic)
 
     def unsubscribe(self, presence):
-        from_jid = sleekxmpp.JID(presence['from']).bare
+        from_jid = slixmpp.JID(presence['from']).bare
         if from_jid in misc.data['stop'][from_jid]:
             del misc.data['stop'][from_jid]
             misc.save_data()
@@ -194,9 +195,11 @@ if __name__ == '__main__':
             xmpp.register_plugin('xep_0004')  # Data Forms
             xmpp.register_plugin('xep_0060')  # PubSub
             xmpp.register_plugin('xep_0199')  # XMPP Ping
-            if xmpp.connect(config.server):
-                xmpp.process(block=True)
-            else:
+
+            try:
+                xmpp.connect(config.server)
+                asyncio.get_event_loop().run_forever()
+            except Exception:
                 logging.warning('Connection error.')
                 time.sleep(10)
                 misc.restarting = True

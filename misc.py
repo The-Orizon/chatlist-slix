@@ -5,7 +5,7 @@ import gettext
 import locale
 import os
 import pickle
-import sleekxmpp
+import slixmpp
 import sys
 import time
 import re
@@ -56,7 +56,7 @@ def getnick(xmpp, nick_or_jid):
         if nick:
             return nick
         else:
-            return sleekxmpp.JID(nick_or_jid).user
+            return slixmpp.JID(nick_or_jid).user
     else:
         return None
 

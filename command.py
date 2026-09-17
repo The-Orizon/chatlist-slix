@@ -3,7 +3,7 @@
 import bisect
 import gettext
 import re
-import sleekxmpp
+import slixmpp
 import subprocess
 import sys
 import time
@@ -633,7 +633,7 @@ def trigger(xmpp, msg):
                 if isAdmin:
                     s += '\n' + _('Jabber ID:\t%s') % i
                 else:
-                    s += '\n' + _('Jabber ID:\t%s@%s') % ('*' * len(sleekxmpp.JID(i).user), sleekxmpp.JID(i).domain)
+                    s += '\n' + _('Jabber ID:\t%s@%s') % ('*' * len(slixmpp.JID(i).user), slixmpp.JID(i).domain)
                 if not misc.check_time(xmpp, misc.data['stop'], i):
                     if misc.data['stop'][i] is None:
                         s += '\n' + _('Not receiving messages.')
