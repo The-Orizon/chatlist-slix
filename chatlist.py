@@ -24,6 +24,7 @@ class XMPPBot(slixmpp.ClientXMPP):
         slixmpp.ClientXMPP.__init__(self, jid, password)
         self.add_event_handler('session_start', self.session_start)
         self.add_event_handler('message', self.message)
+        self.add_event_handler('disconnected', self.disconnected_handler)
         self.add_event_handler('presence_subscribe', self.subscribe)
         self.add_event_handler('presence_subscribed', self.subscribed)
         self.add_event_handler('presence_unsubscribe', self.unsubscribe)
@@ -51,6 +52,9 @@ class XMPPBot(slixmpp.ClientXMPP):
                     except Exception:
                         pass
         sys.stderr.write(']\n')
+
+    def disconnected_handler(self, event):
+        self.connect()
 
     def gotonline(self, presence):
         try:
