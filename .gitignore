@@ -1,5 +1,4 @@
 *.pyc
 *.pyo
 __pycache__
-config.py
 data/*
